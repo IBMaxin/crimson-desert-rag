@@ -1,5 +1,7 @@
 """ingest.py — scrape IGN Crimson Desert wiki pages and build a local ChromaDB vector store.
 
+Uses qwen3-embedding:0.6b via Ollama for embeddings (runs fully locally).
+
 Run once:
     python ingest.py
 
@@ -17,7 +19,7 @@ import requests
 from bs4 import BeautifulSoup
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import Chroma
-from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_community.embeddings import OllamaEmbeddings
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -25,7 +27,7 @@ from langchain_community.embeddings import HuggingFaceEmbeddings
 
 SOURCES_FILE = Path("data/sources.txt")
 DB_DIR = Path("db")
-EMBEDDING_MODEL = "all-MiniLM-L6-v2"  # Small, fast, runs fully locally (~80 MB)
+EMBEDDING_MODEL = "qwen3-embedding:0.6b"  # Pulled locally via Ollama
 CHUNK_SIZE = 600       # Characters per chunk
 CHUNK_OVERLAP = 80     # Overlap so context isn't lost at boundaries
 
@@ -81,6 +83,8 @@ def scrape_url(url: str) -> str:
 
 def main() -> None:
     print("=== Crimson Desert RAG — Ingest ===")
+    print(f"Embedding model : {EMBEDDING_MODEL} (via Ollama)")
+    print("Make sure the Ollama app is running before continuing.\n")
 
     # 1. Read source URLs
     if not SOURCES_FILE.exists():
@@ -114,9 +118,9 @@ def main() -> None:
 
     print(f"Created {len(all_chunks)} chunk(s).")
 
-    # 4. Build vector store with local embeddings
-    print(f"\nLoading embedding model '{EMBEDDING_MODEL}' (downloads ~80 MB on first run)...")
-    embeddings = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
+    # 4. Build vector store using Ollama embeddings
+    print(f"\nConnecting to Ollama for embeddings ('{EMBEDDING_MODEL}')...")
+    embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL)
 
     print(f"Building vector store in '{DB_DIR}'...")
     DB_DIR.mkdir(exist_ok=True)
