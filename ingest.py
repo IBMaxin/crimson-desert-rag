@@ -20,7 +20,7 @@ os.environ["CHROMA_TELEMETRY"] = "False"
 import ollama
 import requests
 from bs4 import BeautifulSoup
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
 from langchain_core.embeddings import Embeddings
 
