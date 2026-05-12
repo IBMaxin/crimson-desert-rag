@@ -2,10 +2,10 @@
 
 Make sure you have:
   1. Ollama running (open the Ollama app from your Start Menu)
-  2. Models already pulled (you should have them):
+  2. Models already pulled:
        ollama pull qwen3.5:4b
        ollama pull qwen3-embedding:0.6b
-  3. The vector DB built:  python ingest.py
+  3. Vector DB built:  python ingest.py
 
 Then run:
     python rag.py
@@ -13,9 +13,14 @@ Then run:
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
-from langchain_community.vectorstores import Chroma
+# Suppress ChromaDB telemetry noise
+os.environ["ANONYMIZED_TELEMETRY"] = "False"
+os.environ["CHROMA_TELEMETRY"] = "False"
+
+from langchain_chroma import Chroma
 from langchain_community.embeddings import OllamaEmbeddings
 from langchain_community.llms import Ollama
 from langchain.chains import RetrievalQA
@@ -25,10 +30,10 @@ from langchain.prompts import PromptTemplate
 # Configuration
 # ---------------------------------------------------------------------------
 
-LLM_MODEL: str = "qwen3.5:4b"             # The chat / answer model
-EMBEDDING_MODEL: str = "qwen3-embedding:0.6b"  # Must match what ingest.py used
+LLM_MODEL: str = "qwen3.5:4b"
+EMBEDDING_MODEL: str = "qwen3-embedding:0.6b"  # Must match ingest.py
 DB_DIR: Path = Path("db")
-TOP_K: int = 4   # How many wiki chunks to retrieve per question
+TOP_K: int = 4
 
 # ---------------------------------------------------------------------------
 # Prompt template
@@ -57,7 +62,6 @@ prompt = PromptTemplate(
 # ---------------------------------------------------------------------------
 
 def build_chain() -> RetrievalQA:
-    """Load the vector store, LLM, and assemble the RAG chain."""
     if not DB_DIR.exists():
         raise FileNotFoundError(
             f"Vector store not found at '{DB_DIR}'.\n"
