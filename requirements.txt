@@ -1,0 +1,12 @@
+# Core RAG stack
+langchain==0.2.16
+langchain-community==0.2.16
+chromadb==0.5.5
+ollama==0.3.3
+
+# Web scraping / HTML parsing
+requests==2.32.3
+beautifulsoup4==4.12.3
+
+# Sentence embeddings (runs locally, no API key needed)
+sentence-transformers==3.0.1

@@ -1,0 +1,7 @@
+# Crimson Desert IGN Wiki — source URLs for ingest.py
+# Add or remove URLs here, then re-run: python ingest.py
+
+https://www.ign.com/wikis/crimson-desert/Walkthrough
+https://www.ign.com/wikis/crimson-desert/Best_Early_Weapons
+https://www.ign.com/wikis/crimson-desert/Essential_Tips_and_Tricks
+https://www.ign.com/wikis/crimson-desert/Things_to_Do_First_in_Crimson_Desert
