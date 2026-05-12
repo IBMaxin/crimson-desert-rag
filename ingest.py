@@ -44,7 +44,7 @@ HEADERS = {
 
 
 # ---------------------------------------------------------------------------
-# Custom embeddings class (uses ollama library directly — avoids langchain-ollama bug)
+# Custom embeddings class (uses ollama library directly for reliability)
 # ---------------------------------------------------------------------------
 
 class OllamaDirectEmbeddings(Embeddings):

@@ -24,9 +24,10 @@ os.environ["CHROMA_TELEMETRY"] = "False"
 import ollama
 from langchain_chroma import Chroma
 from langchain_core.embeddings import Embeddings
+from langchain_core.prompts import PromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import RunnablePassthrough
 from langchain_ollama import OllamaLLM
-from langchain.chains import RetrievalQA
-from langchain.prompts import PromptTemplate
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -38,7 +39,7 @@ DB_DIR: Path = Path("db")
 TOP_K: int = 4
 
 # ---------------------------------------------------------------------------
-# Custom embeddings class (uses ollama library directly — avoids langchain-ollama bug)
+# Custom embeddings class (uses ollama library directly for reliability)
 # ---------------------------------------------------------------------------
 
 class OllamaDirectEmbeddings(Embeddings):
@@ -61,8 +62,7 @@ class OllamaDirectEmbeddings(Embeddings):
 # Prompt
 # ---------------------------------------------------------------------------
 
-PROMPT_TEMPLATE = """
-You are a helpful Crimson Desert game guide assistant.
+PROMPT_TEMPLATE = """You are a helpful Crimson Desert game guide assistant.
 Use ONLY the context below (from the official IGN wiki) to answer the question.
 If the context doesn't contain enough information, say so honestly.
 
@@ -73,17 +73,18 @@ Question: {question}
 
 Answer:"""
 
-prompt = PromptTemplate(
-    input_variables=["context", "question"],
-    template=PROMPT_TEMPLATE,
-)
+prompt = PromptTemplate.from_template(PROMPT_TEMPLATE)
 
 
 # ---------------------------------------------------------------------------
 # Setup
 # ---------------------------------------------------------------------------
 
-def build_chain() -> RetrievalQA:
+def format_docs(docs) -> str:  # type: ignore[no-untyped-def]
+    return "\n\n".join(doc.page_content for doc in docs)
+
+
+def build_chain():  # type: ignore[return]
     if not DB_DIR.exists():
         raise FileNotFoundError(
             f"Vector store not found at '{DB_DIR}'.\n"
@@ -104,12 +105,12 @@ def build_chain() -> RetrievalQA:
     print("(Make sure the Ollama app is running on your PC)\n")
     llm = OllamaLLM(model=LLM_MODEL, temperature=0.1)
 
-    chain = RetrievalQA.from_chain_type(
-        llm=llm,
-        chain_type="stuff",
-        retriever=retriever,
-        chain_type_kwargs={"prompt": prompt},
-        return_source_documents=False,
+    # LangChain 1.x uses LCEL chains — RetrievalQA was removed
+    chain = (
+        {"context": retriever | format_docs, "question": RunnablePassthrough()}
+        | prompt
+        | llm
+        | StrOutputParser()
     )
     return chain
 
@@ -146,9 +147,8 @@ def main() -> None:
 
         print("\nAssistant: ", end="", flush=True)
         try:
-            result = chain.invoke({"query": question})
-            answer = result.get("result", "").strip()
-            print(answer)
+            answer = chain.invoke(question)
+            print(answer.strip())
         except Exception as exc:
             print(f"\n⚠️  Error: {exc}")
             print("Is Ollama running? Try opening the Ollama app from the Start Menu.")

@@ -1,9 +1,10 @@
-# Fully consistent LangChain 0.3.x stack
-langchain==0.3.25
-langchain-community==0.3.24
-langchain-chroma==0.1.4
-langchain-ollama==0.3.3
-
-# Web scraping
+# Crimson Desert RAG — dependencies (latest as of 2026-05-12)
+langchain==1.2.18
+langchain-community==1.2.18
+langchain-chroma==0.2.5
+langchain-ollama==1.1.0
+langchain-core==1.4.0
+chromadb==1.5.9
+ollama>=0.6.2
 requests==2.32.3
 beautifulsoup4==4.12.3
