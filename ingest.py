@@ -17,11 +17,12 @@ from typing import List
 os.environ["ANONYMIZED_TELEMETRY"] = "False"
 os.environ["CHROMA_TELEMETRY"] = "False"
 
+import ollama
 import requests
 from bs4 import BeautifulSoup
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
-from langchain_ollama import OllamaEmbeddings
+from langchain_core.embeddings import Embeddings
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -40,6 +41,26 @@ HEADERS = {
         "Chrome/124.0.0.0 Safari/537.36"
     )
 }
+
+
+# ---------------------------------------------------------------------------
+# Custom embeddings class (uses ollama library directly — avoids langchain-ollama bug)
+# ---------------------------------------------------------------------------
+
+class OllamaDirectEmbeddings(Embeddings):
+    """Thin wrapper around the ollama Python library for embeddings."""
+
+    def __init__(self, model: str) -> None:
+        self.model = model
+        self._client = ollama.Client()
+
+    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+        result = self._client.embed(model=self.model, input=texts)
+        return result.embeddings
+
+    def embed_query(self, text: str) -> List[float]:
+        result = self._client.embed(model=self.model, input=[text])
+        return result.embeddings[0]
 
 
 # ---------------------------------------------------------------------------
@@ -113,7 +134,16 @@ def main() -> None:
     print(f"Created {len(all_chunks)} chunk(s).")
     print(f"\nConnecting to Ollama for embeddings ('{EMBEDDING_MODEL}')...")
 
-    embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL)
+    embeddings = OllamaDirectEmbeddings(model=EMBEDDING_MODEL)
+
+    # Quick connection test before doing all the work
+    try:
+        embeddings.embed_query("test")
+        print("✅ Ollama connection confirmed.")
+    except Exception as exc:
+        print(f"\n❌ Cannot reach Ollama: {exc}")
+        print("Please open the Ollama app from the Start Menu and try again.")
+        return
 
     print(f"Building vector store in '{DB_DIR}'...")
     DB_DIR.mkdir(exist_ok=True)

@@ -1,4 +1,4 @@
-"""rag.py — interactive Crimson Desert Q&A powered by qwen3.5:4b + ChromaDB.
+"""rag.py — interactive Crimson Desert Q&A powered by Ollama + ChromaDB.
 
 Make sure you have:
   1. Ollama running (open the Ollama app from your Start Menu)
@@ -15,13 +15,16 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import List
 
 # Suppress ChromaDB telemetry noise
 os.environ["ANONYMIZED_TELEMETRY"] = "False"
 os.environ["CHROMA_TELEMETRY"] = "False"
 
+import ollama
 from langchain_chroma import Chroma
-from langchain_ollama import OllamaEmbeddings, OllamaLLM
+from langchain_core.embeddings import Embeddings
+from langchain_ollama import OllamaLLM
 from langchain.chains import RetrievalQA
 from langchain.prompts import PromptTemplate
 
@@ -33,6 +36,26 @@ LLM_MODEL: str = "qwen3.5:4b"
 EMBEDDING_MODEL: str = "qwen3-embedding:0.6b"  # Must match ingest.py
 DB_DIR: Path = Path("db")
 TOP_K: int = 4
+
+# ---------------------------------------------------------------------------
+# Custom embeddings class (uses ollama library directly — avoids langchain-ollama bug)
+# ---------------------------------------------------------------------------
+
+class OllamaDirectEmbeddings(Embeddings):
+    """Thin wrapper around the ollama Python library for embeddings."""
+
+    def __init__(self, model: str) -> None:
+        self.model = model
+        self._client = ollama.Client()
+
+    def embed_documents(self, texts: List[str]) -> List[List[float]]:
+        result = self._client.embed(model=self.model, input=texts)
+        return result.embeddings
+
+    def embed_query(self, text: str) -> List[float]:
+        result = self._client.embed(model=self.model, input=[text])
+        return result.embeddings[0]
+
 
 # ---------------------------------------------------------------------------
 # Prompt
@@ -67,8 +90,8 @@ def build_chain() -> RetrievalQA:
             "Please run: python ingest.py"
         )
 
-    print(f"Loading Ollama embeddings ('{EMBEDDING_MODEL}')...")
-    embeddings = OllamaEmbeddings(model=EMBEDDING_MODEL)
+    print(f"Loading embeddings ('{EMBEDDING_MODEL}')...")
+    embeddings = OllamaDirectEmbeddings(model=EMBEDDING_MODEL)
 
     print(f"Loading vector store from '{DB_DIR}'...")
     vectorstore = Chroma(
