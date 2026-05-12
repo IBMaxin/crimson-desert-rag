@@ -37,6 +37,7 @@ LLM_MODEL: str = "qwen3.5:4b"
 EMBEDDING_MODEL: str = "qwen3-embedding:0.6b"  # Must match ingest.py
 DB_DIR: Path = Path("db")
 TOP_K: int = 4
+OLLAMA_HOST: str = "http://localhost:11434"
 
 # ---------------------------------------------------------------------------
 # Custom embeddings class (uses ollama library directly for reliability)
@@ -47,7 +48,7 @@ class OllamaDirectEmbeddings(Embeddings):
 
     def __init__(self, model: str) -> None:
         self.model = model
-        self._client = ollama.Client()
+        self._client = ollama.Client(host=OLLAMA_HOST)
 
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
         result = self._client.embed(model=self.model, input=texts)
@@ -103,9 +104,8 @@ def build_chain():  # type: ignore[return]
 
     print(f"Connecting to Ollama LLM ('{LLM_MODEL}')...")
     print("(Make sure the Ollama app is running on your PC)\n")
-    llm = OllamaLLM(model=LLM_MODEL, temperature=0.1)
+    llm = OllamaLLM(model=LLM_MODEL, base_url=OLLAMA_HOST, temperature=0.1)
 
-    # LangChain 1.x uses LCEL chains — RetrievalQA was removed
     chain = (
         {"context": retriever | format_docs, "question": RunnablePassthrough()}
         | prompt
@@ -124,6 +124,7 @@ def main() -> None:
     print("  🗡️  Crimson Desert RAG Assistant")
     print(f"  LLM      : {LLM_MODEL}")
     print(f"  Embeddings: {EMBEDDING_MODEL}")
+    print(f"  Ollama   : {OLLAMA_HOST}")
     print("  Type your question and press Enter.")
     print("  Type 'exit' to quit.")
     print("=" * 52)

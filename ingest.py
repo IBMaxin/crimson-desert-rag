@@ -33,6 +33,7 @@ DB_DIR = Path("db")
 EMBEDDING_MODEL = "qwen3-embedding:0.6b"
 CHUNK_SIZE = 600
 CHUNK_OVERLAP = 80
+OLLAMA_HOST = "http://localhost:11434"
 
 HEADERS = {
     "User-Agent": (
@@ -52,7 +53,7 @@ class OllamaDirectEmbeddings(Embeddings):
 
     def __init__(self, model: str) -> None:
         self.model = model
-        self._client = ollama.Client()
+        self._client = ollama.Client(host=OLLAMA_HOST)
 
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
         result = self._client.embed(model=self.model, input=texts)
@@ -101,6 +102,7 @@ def scrape_url(url: str) -> str:
 def main() -> None:
     print("=== Crimson Desert RAG — Ingest ===")
     print(f"Embedding model : {EMBEDDING_MODEL} (via Ollama)")
+    print(f"Ollama host     : {OLLAMA_HOST}")
     print("Make sure the Ollama app is running before continuing.\n")
 
     if not SOURCES_FILE.exists():
@@ -136,13 +138,12 @@ def main() -> None:
 
     embeddings = OllamaDirectEmbeddings(model=EMBEDDING_MODEL)
 
-    # Quick connection test before doing all the work
     try:
         embeddings.embed_query("test")
         print("✅ Ollama connection confirmed.")
     except Exception as exc:
         print(f"\n❌ Cannot reach Ollama: {exc}")
-        print("Please open the Ollama app from the Start Menu and try again.")
+        print(f"Please make sure Ollama is running at {OLLAMA_HOST}")
         return
 
     print(f"Building vector store in '{DB_DIR}'...")
