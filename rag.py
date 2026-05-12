@@ -21,8 +21,7 @@ os.environ["ANONYMIZED_TELEMETRY"] = "False"
 os.environ["CHROMA_TELEMETRY"] = "False"
 
 from langchain_chroma import Chroma
-from langchain_community.embeddings import OllamaEmbeddings
-from langchain_community.llms import Ollama
+from langchain_ollama import OllamaEmbeddings, OllamaLLM
 from langchain.chains import RetrievalQA
 from langchain.prompts import PromptTemplate
 
@@ -36,7 +35,7 @@ DB_DIR: Path = Path("db")
 TOP_K: int = 4
 
 # ---------------------------------------------------------------------------
-# Prompt template
+# Prompt
 # ---------------------------------------------------------------------------
 
 PROMPT_TEMPLATE = """
@@ -80,7 +79,7 @@ def build_chain() -> RetrievalQA:
 
     print(f"Connecting to Ollama LLM ('{LLM_MODEL}')...")
     print("(Make sure the Ollama app is running on your PC)\n")
-    llm = Ollama(model=LLM_MODEL, temperature=0.1)
+    llm = OllamaLLM(model=LLM_MODEL, temperature=0.1)
 
     chain = RetrievalQA.from_chain_type(
         llm=llm,

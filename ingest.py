@@ -2,10 +2,8 @@
 
 Uses qwen3-embedding:0.6b via Ollama for embeddings (runs fully locally).
 
-Run once:
+Run once (or re-run if wiki content changes):
     python ingest.py
-
-This creates a db/ folder in the current directory.
 """
 
 from __future__ import annotations
@@ -23,7 +21,7 @@ import requests
 from bs4 import BeautifulSoup
 from langchain.text_splitter import RecursiveCharacterTextSplitter
 from langchain_chroma import Chroma
-from langchain_community.embeddings import OllamaEmbeddings
+from langchain_ollama import OllamaEmbeddings
 
 # ---------------------------------------------------------------------------
 # Configuration
@@ -31,7 +29,7 @@ from langchain_community.embeddings import OllamaEmbeddings
 
 SOURCES_FILE = Path("data/sources.txt")
 DB_DIR = Path("db")
-EMBEDDING_MODEL = "qwen3-embedding:0.6b"  # Pulled locally via Ollama
+EMBEDDING_MODEL = "qwen3-embedding:0.6b"
 CHUNK_SIZE = 600
 CHUNK_OVERLAP = 80
 
@@ -49,7 +47,6 @@ HEADERS = {
 # ---------------------------------------------------------------------------
 
 def load_urls(path: Path) -> List[str]:
-    """Read one URL per line, skipping blank lines and comments."""
     urls: List[str] = []
     with path.open("r", encoding="utf-8") as fh:
         for line in fh:
@@ -60,7 +57,6 @@ def load_urls(path: Path) -> List[str]:
 
 
 def scrape_url(url: str) -> str:
-    """Fetch a URL and extract the main readable text."""
     print(f"  Fetching: {url}")
     try:
         resp = requests.get(url, headers=HEADERS, timeout=15)
@@ -122,7 +118,6 @@ def main() -> None:
     print(f"Building vector store in '{DB_DIR}'...")
     DB_DIR.mkdir(exist_ok=True)
 
-    # langchain-chroma auto-persists; no .persist() call needed
     Chroma.from_texts(
         texts=all_chunks,
         embedding=embeddings,

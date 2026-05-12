@@ -1,12 +1,9 @@
-# Core RAG stack
-langchain==0.2.16
-langchain-community==0.2.16
+# Fully consistent LangChain 0.3.x stack
+langchain==0.3.25
+langchain-community==0.3.24
 langchain-chroma==0.1.4
-chromadb==0.5.5
+langchain-ollama==0.3.3
 
-# Web scraping / HTML parsing
+# Web scraping
 requests==2.32.3
 beautifulsoup4==4.12.3
-
-# Ollama Python client (used by LangChain OllamaEmbeddings + Ollama LLM)
-ollama==0.3.3
